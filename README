@@ -1,0 +1,26 @@
+# TaskManager
+
+A Windows C++ console task manager with a green operations-board theme.
+
+## Features
+
+- Add, view, complete, and delete tasks
+- Assign each task Low, Normal, or High priority
+- Save tasks locally in `tasks.txt`
+- Keep older task lists and load them with Normal priority
+
+## Build and run
+
+1. Open `TaskManager.slnx` in Visual Studio.
+2. Build with **Ctrl+Shift+B**.
+3. Run with **Ctrl+F5**.
+
+## Data and platform
+
+Tasks are saved in `tasks.txt` in the program’s working folder. The file is excluded from Git so personal task lists aren’t uploaded.
+
+The green console text uses the Windows console API, so this version is for Windows.
+
+## C++ concepts used
+
+`std::vector`, structs, functions, enumerations, file input/output, and input validation.
