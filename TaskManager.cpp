@@ -24,9 +24,7 @@ void setTextColor(WORD color) // color
 int main()
 {
     setTextColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); // SETS COLOR
-    // This tells us where the file is located
-    std::cout << "Data folder: "
-        << std::filesystem::current_path() << "\n\n";
+    
 
     int choice = 0;
     std::vector<Task> tasks; // stores all tasks
