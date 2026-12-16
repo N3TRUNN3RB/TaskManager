@@ -1,0 +1,10 @@
+tasks.txt
+.vs/
+**/x64/
+**/Debug/
+**/Release/
+*.exe
+*.pdb
+*.obj
+*.recipe
+*.user
