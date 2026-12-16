@@ -8,3 +8,4 @@ tasks.txt
 *.obj
 *.recipe
 *.user
+gui_tasks.txt
