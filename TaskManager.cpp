@@ -4,13 +4,22 @@
 #include <fstream>
 #include <iostream>
 #include <limits>
+#include <sstream>
 #include <string>
 #include <vector>
+
+enum class Priority
+{
+    Low = 1,
+    Normal = 2,
+    High = 3
+};
 
 struct Task
 {
     std::string description;
     bool complete = false;
+    Priority priority = Priority::Normal;
 };
 
 void setTextColor(WORD color)
@@ -21,26 +30,104 @@ void setTextColor(WORD color)
     );
 }
 
+std::string priorityName(Priority priority)
+{
+    switch (priority)
+    {
+    case Priority::Low:
+        return "LOW";
+    case Priority::Normal:
+        return "NORMAL";
+    case Priority::High:
+        return "HIGH";
+    default:
+        return "NORMAL";
+    }
+}
+
 std::vector<Task> loadTasks(const std::string& fileName)
 {
     std::vector<Task> tasks;
     std::ifstream inputFile(fileName);
 
-    int savedStatus;
-    std::string savedDescription;
+    std::string firstLine;
 
-    while (inputFile >> savedStatus)
+    if (!std::getline(inputFile, firstLine))
     {
-        inputFile.ignore(
-            std::numeric_limits<std::streamsize>::max(), '\n');
+        return tasks;
+    }
 
-        if (savedStatus != 0 && savedStatus != 1)
+    if (firstLine == "TASKMANAGER_V2")
+    {
+        int savedStatus;
+        int savedPriority;
+        std::string savedDescription;
+
+        while (inputFile >> savedStatus)
         {
-            break;
+            inputFile.ignore(
+                std::numeric_limits<std::streamsize>::max(), '\n');
+
+            if (!(inputFile >> savedPriority))
+            {
+                break;
+            }
+
+            inputFile.ignore(
+                std::numeric_limits<std::streamsize>::max(), '\n');
+
+            if (!std::getline(inputFile, savedDescription))
+            {
+                break;
+            }
+
+            if ((savedStatus == 0 || savedStatus == 1) &&
+                savedPriority >= 1 && savedPriority <= 3)
+            {
+                Task task;
+                task.description = savedDescription;
+                task.complete = (savedStatus == 1);
+                task.priority = static_cast<Priority>(savedPriority);
+                tasks.push_back(task);
+            }
+        }
+    }
+    else
+    {
+        // Load the older format. These tasks receive Normal priority.
+        std::istringstream statusLine(firstLine);
+        int savedStatus;
+        std::string savedDescription;
+
+        if (!(statusLine >> savedStatus) ||
+            (savedStatus != 0 && savedStatus != 1))
+        {
+            return tasks;
         }
 
         if (std::getline(inputFile, savedDescription))
         {
+            Task task;
+            task.description = savedDescription;
+            task.complete = (savedStatus == 1);
+            tasks.push_back(task);
+        }
+
+        while (inputFile >> savedStatus)
+        {
+            inputFile.ignore(
+                std::numeric_limits<std::streamsize>::max(), '\n');
+
+            if (savedStatus != 0 && savedStatus != 1)
+            {
+                break;
+            }
+
+            if (!std::getline(inputFile, savedDescription))
+            {
+                break;
+            }
+
             Task task;
             task.description = savedDescription;
             task.complete = (savedStatus == 1);
@@ -61,9 +148,12 @@ bool saveTasks(const std::vector<Task>& tasks, const std::string& fileName)
         return false;
     }
 
+    outputFile << "TASKMANAGER_V2\n";
+
     for (const Task& task : tasks)
     {
         outputFile << (task.complete ? 1 : 0) << '\n';
+        outputFile << static_cast<int>(task.priority) << '\n';
         outputFile << task.description << '\n';
     }
 
@@ -92,7 +182,8 @@ void showTasks(const std::vector<Task>& tasks)
             ? "COMPLETE"
             : "PENDING";
 
-        std::cout << i + 1 << ". [" << status << "] "
+        std::cout << i + 1 << ". [" << status << "] ["
+            << priorityName(tasks[i].priority) << "] "
             << tasks[i].description << '\n';
     }
 }
@@ -141,6 +232,40 @@ bool readTaskNumber(std::size_t taskCount, std::size_t& taskNumber)
     return true;
 }
 
+Priority readPriority()
+{
+    int choice;
+
+    while (true)
+    {
+        std::cout << "\nSELECT PRIORITY:\n";
+        std::cout << "1 > LOW\n";
+        std::cout << "2 > NORMAL\n";
+        std::cout << "3 > HIGH\n";
+        std::cout << "ENTER PRIORITY: ";
+
+        if (!(std::cin >> choice))
+        {
+            std::cin.clear();
+            std::cin.ignore(
+                std::numeric_limits<std::streamsize>::max(), '\n');
+
+            std::cout << "\nINVALID PRIORITY...\n";
+            continue;
+        }
+
+        std::cin.ignore(
+            std::numeric_limits<std::streamsize>::max(), '\n');
+
+        if (choice >= 1 && choice <= 3)
+        {
+            return static_cast<Priority>(choice);
+        }
+
+        std::cout << "\nENTER 1, 2, OR 3...\n";
+    }
+}
+
 void addTask(std::vector<Task>& tasks, const std::string& fileName)
 {
     Task newTask;
@@ -154,6 +279,7 @@ void addTask(std::vector<Task>& tasks, const std::string& fileName)
         return;
     }
 
+    newTask.priority = readPriority();
     tasks.push_back(newTask);
 
     if (saveTasks(tasks, fileName))
@@ -239,9 +365,7 @@ int main()
 
     setTextColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY);
 
-    while (true)
-    {
-        std::cout << R"(
+    std::cout << R"(
               /\_/\  
              ( o.o ) 
               > ^ <  
@@ -252,6 +376,14 @@ int main()
       \____________________/
            ||        ||
 ___________||________||___________
+)";
+
+    while (true)
+    {
+        std::cout << R"(
+ /\_/\  
+( o.o ) 
+ > ^ <  
 )";
 
         std::cout << "\n1 > VIEW TASKS\n";
