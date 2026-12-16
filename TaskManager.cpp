@@ -32,18 +32,10 @@ void setTextColor(WORD color)
 
 std::string priorityName(Priority priority)
 {
-    switch (priority)
-    {
-    case Priority::Low:
-        return "LOW";
-    case Priority::Normal:
-        return "NORMAL";
-    case Priority::High:
-        return "HIGH";
-    default:
-        return "NORMAL";
-    }
-}
+    setTextColor(FOREGROUND_GREEN | FOREGROUND_INTENSITY); // SETS COLOR
+    // This tells us where the file is located
+    std::cout << "Data folder: "
+        << std::filesystem::current_path() << "\n\n";
 
 std::vector<Task> loadTasks(const std::string& fileName)
 {
@@ -434,4 +426,6 @@ ___________||________||___________
             std::cout << "\nINVALID OPTION. ENTER A NUMBER FROM 1 TO 5.\n";
         }
     }
+
+    return 0;
 }
